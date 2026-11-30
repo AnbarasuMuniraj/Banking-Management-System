@@ -1,0 +1,109 @@
+
+package com.app.banking_management.service;
+
+import com.app.banking_management.entity.Account;
+import com.app.banking_management.entity.FundTransfer;
+import com.app.banking_management.entity.Transaction;
+
+import com.app.banking_management.exception.FundTransferException;
+
+import com.app.banking_management.repository.AccountRepository;
+import com.app.banking_management.repository.FundTransferRepository;
+import com.app.banking_management.repository.TransactioRepoository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+
+@Service
+public class FundTransferService {
+
+    private final AccountRepository accountRepository;
+    private final FundTransferRepository fundTransferRepository;
+    private final TransactioRepoository transactionRepository;
+
+    public FundTransferService(
+            AccountRepository accountRepository,
+            FundTransferRepository fundTransferRepository,
+            TransactioRepoository transactionRepository) {
+
+        this.accountRepository = accountRepository;
+        this.fundTransferRepository = fundTransferRepository;
+        this.transactionRepository = transactionRepository;
+    }
+
+    @Transactional
+    public FundTransfer transferMoney(
+            long senderAccountId,
+            long receiverAccountId,
+            BigDecimal amount) {
+
+
+        if (amount == null ||
+                amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new FundTransferException(
+                    "Invalid transfer amount");
+        }
+
+
+        if (senderAccountId == receiverAccountId) {
+            throw new FundTransferException(
+                    "Sender and receiver accounts cannot be same");
+        }
+
+
+        Account sender = accountRepository.findById(senderAccountId)
+                .orElseThrow(() ->
+                        new FundTransferException(
+                                "Sender account not found"));
+        Account receiver = accountRepository.findById(receiverAccountId)
+                .orElseThrow(() ->
+                        new FundTransferException(
+                                "Receiver account not found"));
+
+
+        if (sender.getBalance() == null ||
+                sender.getBalance().compareTo(amount) < 0) {
+            throw new FundTransferException(
+                    "Insufficient balance");
+        }
+
+
+        sender.setBalance(sender.getBalance().subtract(amount));
+
+
+        receiver.setBalance(receiver.getBalance().add(amount));
+
+        accountRepository.save(sender);
+        accountRepository.save(receiver);
+
+
+        FundTransfer fundTransfer = new FundTransfer();
+        fundTransfer.setSenderAccount(sender);
+        fundTransfer.setReceiverAccount(receiver);
+        fundTransfer.setAmount(amount);
+        fundTransfer.setStatus("SUCCESS");
+
+        FundTransfer savedTransfer =
+                fundTransferRepository.save(fundTransfer);
+
+
+        Transaction debit = new Transaction();
+        debit.setAccount(sender);
+        debit.setAmount(BigDecimal.valueOf(amount.doubleValue()));
+        debit.setTransType("DEBIT");
+
+        transactionRepository.save(debit);
+
+
+        Transaction credit = new Transaction();
+        credit.setAccount(receiver);
+        credit.setAmount(BigDecimal.valueOf(amount.doubleValue()));
+        credit.setTransType("CREDIT");
+
+        transactionRepository.save(credit);
+
+        return savedTransfer;
+    }
+}

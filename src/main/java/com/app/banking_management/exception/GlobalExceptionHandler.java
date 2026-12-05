@@ -46,5 +46,14 @@ public class GlobalExceptionHandler {
             response,
             HttpStatus.BAD_REQUEST
     );
+
+  }
+  @ExceptionHandler(BeneficiaryNotFoundException.class)
+  public ResponseEntity<String> handleBeneficiaryNotFoundException(
+          BeneficiaryNotFoundException ex) {
+
+    return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(ex.getMessage());
   }
 }

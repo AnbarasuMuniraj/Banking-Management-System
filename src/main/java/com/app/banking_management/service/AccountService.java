@@ -1,3 +1,4 @@
+
 package com.app.banking_management.service;
 
 import com.app.banking_management.entity.Account;
@@ -5,13 +6,12 @@ import com.app.banking_management.entity.User;
 import com.app.banking_management.exception.AccountNotFoundException;
 import com.app.banking_management.repository.AccountRepository;
 import com.app.banking_management.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class AccountService {
@@ -19,41 +19,67 @@ public class AccountService {
     private AccountRepository accrepo;
     private UserRepository userRepo;
 
-    public AccountService(AccountRepository accrepo,UserRepository userRepo) {
+    public AccountService(AccountRepository accrepo, UserRepository userRepo) {
         this.accrepo = accrepo;
-        this.userRepo=userRepo;
+        this.userRepo = userRepo;
     }
 
-    public Account saveAccount(Account acc){
+    public Account saveAccount(Account acc, String email) {
 
-        Long user_Id=acc.getUser().getId();
-        User user=userRepo.findById(user_Id).orElseThrow(()->new RuntimeException("User not Found"));
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not Found"));
+
         acc.setUser(user);
+
         return accrepo.save(acc);
     }
 
-    public Account getUser(long id){
-        Account acc=accrepo.findById(id).orElseThrow(()->new AccountNotFoundException("Account not found"));
-        return acc;
+    public Account getUser(long id, String email, boolean isAdmin) {
 
+        Account account = accrepo.findById(id)
+                .orElseThrow(() ->
+                        new AccountNotFoundException("Account not found"));
+
+        if (!isAdmin && !account.getUser().getEmail().equals(email)) {
+            throw new AccessDeniedException(
+                    "You are not allowed to access this account");
+        }
+
+        return account;
     }
-  public List<Account> findAll(int pageno, int pagesize){
-      Pageable pageable= PageRequest.of(pageno,pagesize);
-      return accrepo.findAll(pageable).getContent();
-  }
 
-  public String updateAccount(long id,Account acc){
-        Account exaccount=accrepo.findById(id).orElseThrow(()->new AccountNotFoundException("account is not available"));
+    public List<Account> findAll(int pageno, int pagesize) {
+
+        Pageable pageable = PageRequest.of(pageno, pagesize);
+
+        return accrepo.findAll(pageable).getContent();
+    }
+
+    public String updateAccount(long id, Account acc) {
+
+        Account exaccount = accrepo.findById(id)
+                .orElseThrow(() ->
+                        new AccountNotFoundException("account is not available"));
+
         exaccount.setBalance(acc.getBalance());
-      exaccount.setAccType(acc.getAccType());
-      exaccount.setAccountnumber(acc.getAccountnumber());
-      accrepo.save(exaccount);
-      return "account updated";
-  }
+        exaccount.setAccType(acc.getAccType());
+        exaccount.setAccountnumber(acc.getAccountnumber());
 
-  public List<Account> getByAccount(String type){
-            return accrepo.getAccType(type);
+        accrepo.save(exaccount);
 
-  }
+        return "account updated";
+    }
 
+    public List<Account> getByAccount(String type) {
+
+        return accrepo.getAccType(type);
+    }
+
+    public List<Account> findAccountsByEmail(
+            String email, int pageno, int pagesize) {
+
+        Pageable pageable = PageRequest.of(pageno, pagesize);
+
+        return accrepo.findByUser_Email(email, pageable).getContent();
+    }
 }

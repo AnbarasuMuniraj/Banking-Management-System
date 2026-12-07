@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 public class FundTransferService {
@@ -100,5 +101,25 @@ public class FundTransferService {
         transactionRepository.save(credit);
 
         return savedTransfer;
+    }
+
+    public List<FundTransfer> getSentTransfers(String email) {
+        return fundTransferRepository.findSentTransfersByEmail(email);
+    }
+
+    public List<FundTransfer> getReceivedTransfers(String email) {
+        return fundTransferRepository.findReceivedTransfersByEmail(email);
+    }
+
+    public List<FundTransfer> getAllUserTransfers(String email) {
+        List<FundTransfer> sent = getSentTransfers(email);
+        List<FundTransfer> received = getReceivedTransfers(email);
+
+        java.util.Map<Long, FundTransfer> transfers = new java.util.LinkedHashMap<>();
+
+        sent.forEach(transfer -> transfers.put(transfer.getId(), transfer));
+        received.forEach(transfer -> transfers.put(transfer.getId(), transfer));
+
+        return new java.util.ArrayList<>(transfers.values());
     }
 }

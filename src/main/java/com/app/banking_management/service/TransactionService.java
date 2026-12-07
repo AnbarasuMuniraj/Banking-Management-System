@@ -13,7 +13,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -25,22 +27,92 @@ public class TransactionService {
     @Autowired
     private AccountRepository accRepo;
 
-    public Transaction seveTrans(Transaction trans, String email) {
+    @Transactional
+    public Transaction deposit(long accountId, BigDecimal amount, String email) {
 
-        Long acc_id = trans.getAccount().getId();
+        validateAmount(amount);
 
-        Account acc = accRepo.findById(acc_id)
+        Account acc = getOwnedAccount(accountId, email);
+
+        if (acc.getBalance() == null) {
+            throw new RuntimeException("Account balance is unavailable");
+        }
+
+        acc.setBalance(acc.getBalance().add(amount));
+        accRepo.save(acc);
+
+        return saveTransaction(acc, amount, "DEPOSIT");
+    }
+
+    @Transactional
+    public Transaction withdraw(long accountId, BigDecimal amount, String email) {
+
+        validateAmount(amount);
+
+        Account acc = getOwnedAccount(accountId, email);
+
+        if (acc.getBalance() == null ||
+                acc.getBalance().compareTo(amount) < 0) {
+            throw new RuntimeException("Insufficient balance");
+        }
+
+        acc.setBalance(acc.getBalance().subtract(amount));
+        accRepo.save(acc);
+
+        return saveTransaction(acc, amount, "WITHDRAW");
+    }
+
+    private Account getOwnedAccount(long accountId, String email) {
+
+        Account acc = accRepo.findById(accountId)
                 .orElseThrow(() ->
                         new AccountNotFoundException("Account not found"));
 
         if (!acc.getUser().getEmail().equals(email)) {
             throw new AccessDeniedException(
-                    "You cannot create a transaction for another user's account");
+                    "You cannot access another user's account");
         }
 
+        return acc;
+    }
+
+    private void validateAmount(BigDecimal amount) {
+
+        if (amount == null ||
+                amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be greater than zero");
+        }
+    }
+
+    private Transaction saveTransaction(
+            Account acc, BigDecimal amount, String type) {
+
+        Transaction trans = new Transaction();
         trans.setAccount(acc);
+        trans.setAmount(amount);
+        trans.setTransType(type);
 
         return transRepo.save(trans);
+    }
+
+    public Transaction seveTrans(Transaction trans, String email) {
+
+        if (trans.getAccount() == null) {
+            throw new RuntimeException("Account ID is required");
+        }
+        String type = trans.getTransType();
+
+        if ("DEPOSIT".equalsIgnoreCase(type)) {
+            return deposit(trans.getAccount().getId(), trans.getAmount(), email);
+        }
+
+        if ("WITHDRAW".equalsIgnoreCase(type) ||
+                "WITHDRAWAL".equalsIgnoreCase(type)) {
+            return withdraw(trans.getAccount().getId(), trans.getAmount(), email);
+        }
+
+        throw new RuntimeException(
+                "Only DEPOSIT and WITHDRAW transactions are allowed");
     }
 
     public List<Transaction> findAll() {

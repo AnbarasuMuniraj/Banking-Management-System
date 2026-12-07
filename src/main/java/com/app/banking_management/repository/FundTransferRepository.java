@@ -12,12 +12,10 @@ import java.util.List;
 @Repository
 public interface FundTransferRepository extends JpaRepository<FundTransfer, Long> {
 
+    @Query("SELECT f FROM FundTransfer f WHERE f.senderAccount.user.email = :email")
+    List<FundTransfer> findSentTransfersByEmail(@Param("email") String email);
 
-    @Query("SELECT f FROM FundTransfer f WHERE f.senderAccount.id = :accountId")
-    List<FundTransfer> findSentTransfers(@Param("accountId") long accountId);
-
-
-    @Query("SELECT f FROM FundTransfer f WHERE f.receiverAccount.id = :accountId")
-    List<FundTransfer> findReceivedTransfers(@Param("accountId") long accountId);
+    @Query("SELECT f FROM FundTransfer f WHERE f.receiverAccount.user.email = :email")
+    List<FundTransfer> findReceivedTransfersByEmail(@Param("email") String email);
 
 }

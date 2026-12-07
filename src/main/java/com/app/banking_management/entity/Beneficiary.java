@@ -15,13 +15,16 @@ public class Beneficiary {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long beneficiaryId;
 
+    @Column(nullable = false)
     private String beneficiaryName;
 
     @Column(nullable = false)
     private String accountNumber;
 
+    @Column(nullable = false)
     private String ifscCode;
 
+    @Column(nullable = false)
     private String bankName;
 
     private LocalDateTime createdAt;

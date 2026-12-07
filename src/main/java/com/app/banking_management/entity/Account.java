@@ -1,3 +1,4 @@
+
 package com.app.banking_management.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -6,20 +7,28 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Entity
-
+@Table(name = "accounts")
 public class Account {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
+
+    @Column(nullable = false, unique = true)
     private String accountnumber;
+
+    @Column(nullable = false)
     private String accType;
+
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
+
     private LocalDateTime createdAt;
+
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @OneToMany(mappedBy = "account")
@@ -29,6 +38,10 @@ public class Account {
     @PrePersist
     public void onCreate() {
         createdAt = LocalDateTime.now();
+
+        if (balance == null) {
+            balance = BigDecimal.ZERO;
+        }
     }
 
     public User getUser() {

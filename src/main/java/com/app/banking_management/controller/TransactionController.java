@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -20,43 +21,48 @@ public class TransactionController {
     @Autowired
     private TransactionService transactionService;
 
-    @PostMapping
-    public ResponseEntity<Transaction> saveTransaction(
-            @RequestBody Transaction trans,
+    @PostMapping("/deposit")
+    public ResponseEntity<Transaction> deposit(
+            @RequestParam long accountId,
+            @RequestParam BigDecimal amount,
             Authentication authentication) {
 
-        Transaction saved = transactionService.seveTrans(
-                trans, authentication.getName());
+        Transaction transaction = transactionService.deposit(
+                accountId, amount, authentication.getName());
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/withdraw")
+    public ResponseEntity<Transaction> withdraw(
+            @RequestParam long accountId,
+            @RequestParam BigDecimal amount,
+            Authentication authentication) {
+
+        Transaction transaction = transactionService.withdraw(
+                accountId, amount, authentication.getName());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<List<Transaction>> findAll() {
-
-        List<Transaction> transactions = transactionService.findAll();
-
-        return ResponseEntity.ok(transactions);
+        return ResponseEntity.ok(transactionService.findAll());
     }
 
     @GetMapping("/my-transactions")
     public ResponseEntity<List<Transaction>> getMyTransactions(
             Authentication authentication) {
 
-        List<Transaction> transactions =
-                transactionService.findByUserEmail(authentication.getName());
-
-        return ResponseEntity.ok(transactions);
+        return ResponseEntity.ok(
+                transactionService.findByUserEmail(authentication.getName()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<Transaction> findById(@PathVariable long id) {
-
-        Transaction transaction = transactionService.findById(id);
-
-        return ResponseEntity.ok(transaction);
+        return ResponseEntity.ok(transactionService.findById(id));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -65,18 +71,14 @@ public class TransactionController {
             @PathVariable long id,
             @RequestBody Transaction trans) {
 
-        String message = transactionService.updateTransaction(id, trans);
-
-        return ResponseEntity.ok(message);
+        return ResponseEntity.ok(
+                transactionService.updateTransaction(id, trans));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteTransaction(@PathVariable long id) {
-
-        String message = transactionService.deleteTransaction(id);
-
-        return ResponseEntity.ok(message);
+        return ResponseEntity.ok(transactionService.deleteTransaction(id));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -85,9 +87,7 @@ public class TransactionController {
             @RequestParam int pageNo,
             @RequestParam int pageSize) {
 
-        Page<Transaction> transactions =
-                transactionService.findAll(pageNo, pageSize);
-
-        return ResponseEntity.ok(transactions);
+        return ResponseEntity.ok(
+                transactionService.findAll(pageNo, pageSize));
     }
 }

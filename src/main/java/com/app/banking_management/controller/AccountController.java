@@ -56,18 +56,19 @@ public class AccountController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/findall")
     public ResponseEntity<List<Account>> findAll(
-            @RequestParam int pageno,
-            @RequestParam int pagesize) {
+            @RequestParam(defaultValue = "0") int pageno,
+            @RequestParam(defaultValue = "10") int pagesize) {
 
         List<Account> accounts = accService.findAll(pageno, pagesize);
+
         return ResponseEntity.ok(accounts);
     }
 
     @GetMapping("/my-accounts")
     public ResponseEntity<List<Account>> getMyAccounts(
             Authentication authentication,
-            @RequestParam int pageno,
-            @RequestParam int pagesize) {
+            @RequestParam(defaultValue = "0") int pageno,
+            @RequestParam(defaultValue = "10") int pagesize) {
 
         List<Account> accounts = accService.findAccountsByEmail(
                 authentication.getName(), pageno, pagesize);
@@ -82,14 +83,17 @@ public class AccountController {
             @RequestBody Account acc) {
 
         String exacc = accService.updateAccount(id, acc);
+
         return ResponseEntity.ok(exacc);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/type")
     public ResponseEntity<List<Account>> getAccType(
             @RequestParam String type) {
 
         List<Account> accounts = accService.getByAccount(type);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(accounts);
+
+        return ResponseEntity.ok(accounts);
     }
 }

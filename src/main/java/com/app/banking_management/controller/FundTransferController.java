@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/fund-transfer")
@@ -36,9 +37,36 @@ public class FundTransferController {
                 authentication.getName()
         );
 
-        return new ResponseEntity<>(
-                transfer,
-                HttpStatus.CREATED
+        return new ResponseEntity<>(transfer, HttpStatus.CREATED);
+    }
+
+    @GetMapping("/sent")
+    public ResponseEntity<List<FundTransfer>> getSentTransfers(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                fundTransferService.getSentTransfers(
+                        authentication.getName())
+        );
+    }
+
+    @GetMapping("/received")
+    public ResponseEntity<List<FundTransfer>> getReceivedTransfers(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                fundTransferService.getReceivedTransfers(
+                        authentication.getName())
+        );
+    }
+
+    @GetMapping("/my-history")
+    public ResponseEntity<List<FundTransfer>> getAllUserTransfers(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                fundTransferService.getAllUserTransfers(
+                        authentication.getName())
         );
     }
 }

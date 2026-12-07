@@ -4,6 +4,7 @@ package com.app.banking_management.service;
 import com.app.banking_management.entity.Account;
 import com.app.banking_management.entity.User;
 import com.app.banking_management.exception.AccountNotFoundException;
+import com.app.banking_management.exception.UserNotFoundException;
 import com.app.banking_management.repository.AccountRepository;
 import com.app.banking_management.repository.UserRepository;
 import org.springframework.data.domain.PageRequest;
@@ -11,13 +12,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class AccountService {
 
-    private AccountRepository accrepo;
-    private UserRepository userRepo;
+    private final AccountRepository accrepo;
+    private final UserRepository userRepo;
 
     public AccountService(AccountRepository accrepo, UserRepository userRepo) {
         this.accrepo = accrepo;
@@ -27,9 +29,11 @@ public class AccountService {
     public Account saveAccount(Account acc, String email) {
 
         User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not Found"));
+                .orElseThrow(() ->
+                        new UserNotFoundException("User not found"));
 
         acc.setUser(user);
+        acc.setBalance(BigDecimal.ZERO);
 
         return accrepo.save(acc);
     }
@@ -59,15 +63,14 @@ public class AccountService {
 
         Account exaccount = accrepo.findById(id)
                 .orElseThrow(() ->
-                        new AccountNotFoundException("account is not available"));
+                        new AccountNotFoundException("Account is not available"));
 
-        exaccount.setBalance(acc.getBalance());
         exaccount.setAccType(acc.getAccType());
         exaccount.setAccountnumber(acc.getAccountnumber());
 
         accrepo.save(exaccount);
 
-        return "account updated";
+        return "Account updated successfully";
     }
 
     public List<Account> getByAccount(String type) {
